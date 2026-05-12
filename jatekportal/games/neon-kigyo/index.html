@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Kígyó - Böngészős játék</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #fff;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0, 255, 200, 0.22), transparent 28%),
+        radial-gradient(circle at 80% 10%, rgba(143, 0, 255, 0.28), transparent 32%),
+        radial-gradient(circle at 50% 90%, rgba(0, 136, 255, 0.24), transparent 35%),
+        linear-gradient(135deg, #050713, #091229 48%, #04040b);
+      overflow-x: hidden;
+    }
+
+    .game-shell {
+      width: min(1100px, 96vw);
+      border-radius: 34px;
+      padding: 26px;
+      background: rgba(7, 12, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 30px 95px rgba(0, 0, 0, 0.65), inset 0 0 45px rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(18px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-shell::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 180deg, transparent, rgba(0, 255, 204, 0.14), transparent, rgba(161, 69, 255, 0.14), transparent);
+      animation: rotateAura 16s linear infinite;
+      pointer-events: none;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 6vw, 4.5rem);
+      line-height: 0.95;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-shadow: 0 0 20px rgba(0, 255, 204, 0.5), 0 0 42px rgba(130, 70, 255, 0.42);
+    }
+
+    .subtitle {
+      color: #adc8ff;
+      margin-top: 10px;
+      font-size: 1.05rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(110px, 1fr));
+      gap: 12px;
+      min-width: min(420px, 100%);
+    }
+
+    .stat-card {
+      padding: 14px 16px;
+      border-radius: 20px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .stat-card span {
+      display: block;
+      color: #9fb2df;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card strong {
+      font-size: 1.8rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 720px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .board-wrap {
+      padding: 14px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(0, 255, 204, 0.18), rgba(129, 72, 255, 0.18));
+      box-shadow: 0 0 55px rgba(0, 255, 204, 0.18), inset 0 0 25px rgba(255, 255, 255, 0.05);
+    }
+
+    canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 22px;
+      background: #050814;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .info-box {
+      padding: 20px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.03);
+    }
+
+    .status {
+      min-height: 78px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #dcfff8;
+      text-shadow: 0 0 20px rgba(0, 255, 204, 0.35);
+    }
+
+    .rules {
+      color: #c7d5ff;
+      line-height: 1.6;
+      font-size: 0.98rem;
+    }
+
+    .rules strong {
+      color: #fff;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 22px;
+      padding: 16px 18px;
+      color: #06101b;
+      font-weight: 1000;
+      font-size: 1rem;
+      background: linear-gradient(135deg, #4dffd8, #75a7ff 55%, #d276ff);
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.32), 0 0 28px rgba(0, 255, 204, 0.2);
+      transition: transform 0.18s, filter 0.18s;
+    }
+
+    button:hover {
+      transform: translateY(-4px) scale(1.02);
+      filter: brightness(1.08);
+    }
+
+    button:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 260px;
+      margin: 0 auto;
+    }
+
+    .controls button {
+      min-height: 58px;
+      font-size: 1.4rem;
+      padding: 10px;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .controls .empty {
+      visibility: hidden;
+    }
+
+    .danger {
+      animation: dangerPulse 0.32s ease-in-out 3;
+    }
+
+    @keyframes rotateAura {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes dangerPulse {
+      0%, 100% { filter: none; }
+      50% { filter: drop-shadow(0 0 25px rgba(255, 62, 101, 0.9)); }
+    }
+
+    @media (max-width: 880px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        justify-content: center;
+        text-align: center;
+      }
+
+      .stats {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 10px;
+      }
+
+      .game-shell {
+        padding: 16px;
+        border-radius: 24px;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+
+
+    .site-nav {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1050px, 94vw);
+      z-index: 50;
+      padding: 12px 16px;
+      border-radius: 999px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: rgba(7, 12, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+    }
+
+    .site-logo,
+    .site-nav a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+    }
+
+    .site-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .site-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .site-links a {
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: #c8d5ff;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .site-links a:hover,
+    .site-links a.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    @media (max-width: 720px) {
+      .site-nav {
+        position: static;
+        transform: none;
+        width: 100%;
+        margin-bottom: 16px;
+        border-radius: 22px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .site-links {
+        justify-content: flex-start;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Fő navigáció">
+    <a class="site-logo" href="../../index.html#top">🎮 JátékPortál</a>
+    <div class="site-links">
+      <a href="../../index.html#jatekok">Játékok</a>
+      <a href="../ko-papir-ollo/index.html">Kő-Papír-Olló</a>
+      <a class="active" href="../neon-kigyo/index.html">Neon Kígyó</a>
+      <a href="../../index.html#rolunk">A projektről</a>
+      <a href="../../index.html#kapcsolat">Kapcsolat</a>
+    </div>
+  </nav>
+
+  <main class="game-shell">
+    <div class="content">
+      <header>
+        <div>
+          <h1>Neon Kígyó</h1>
+          <p class="subtitle">Gyűjtsd be az energiagömböket, nőj nagyobbra, és kerüld el az ütközést!</p>
+        </div>
+
+        <section class="stats" aria-label="Játék statisztikák">
+          <div class="stat-card">
+            <span>Pontszám</span>
+            <strong id="score">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Rekord</span>
+            <strong id="bestScore">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Szint</span>
+            <strong id="level">1</strong>
+          </div>
+        </section>
+      </header>
+
+      <section class="layout">
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="gameCanvas" width="600" height="600" aria-label="Kígyós játék pálya"></canvas>
+        </div>
+
+        <aside class="panel">
+          <div class="info-box status" id="statusText">Nyomd meg a Start gombot!</div>
+
+          <button id="startButton">Start / Új játék</button>
+          <button id="pauseButton">Szünet / Folytatás</button>
+
+          <div class="info-box rules">
+            <p><strong>Irányítás:</strong> nyilak vagy W A S D.</p>
+            <p><strong>Cél:</strong> edd meg a fénylő gömböt. Minden 5 pont után gyorsabb lesz a kígyó.</p>
+            <p><strong>Veszély:</strong> falnak vagy saját magadnak ütközve vége a játéknak.</p>
+          </div>
+
+          <div class="info-box">
+            <div class="controls" aria-label="Mobil irányítás">
+              <button class="empty" tabindex="-1">•</button>
+              <button data-dir="up">▲</button>
+              <button class="empty" tabindex="-1">•</button>
+              <button data-dir="left">◀</button>
+              <button data-dir="down">▼</button>
+              <button data-dir="right">▶</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestScoreEl = document.getElementById("bestScore");
+    const levelEl = document.getElementById("level");
+    const statusText = document.getElementById("statusText");
+    const boardWrap = document.getElementById("boardWrap");
+    const startButton = document.getElementById("startButton");
+    const pauseButton = document.getElementById("pauseButton");
+
+    const gridSize = 24;
+    const tileCount = canvas.width / gridSize;
+
+    let snake;
+    let food;
+    let direction;
+    let nextDirection;
+    let score;
+    let level;
+    let speed;
+    let gameLoop;
+    let running = false;
+    let paused = false;
+    let bestScore = Number(localStorage.getItem("neonSnakeBestScore")) || 0;
+
+    bestScoreEl.textContent = bestScore;
+    drawStartScreen();
+
+    startButton.addEventListener("click", startGame);
+    pauseButton.addEventListener("click", togglePause);
+
+    document.addEventListener("keydown", event => {
+      const keyMap = {
+        ArrowUp: "up",
+        ArrowDown: "down",
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        w: "up",
+        s: "down",
+        a: "left",
+        d: "right",
+        W: "up",
+        S: "down",
+        A: "left",
+        D: "right"
+      };
+
+      if (keyMap[event.key]) {
+        event.preventDefault();
+        changeDirection(keyMap[event.key]);
+      }
+
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (!running) startGame();
+        else togglePause();
+      }
+    });
+
+    document.querySelectorAll("[data-dir]").forEach(button => {
+      button.addEventListener("click", () => changeDirection(button.dataset.dir));
+    });
+
+    function startGame() {
+      snake = [
+        { x: 8, y: 12 },
+        { x: 7, y: 12 },
+        { x: 6, y: 12 }
+      ];
+      direction = "right";
+      nextDirection = "right";
+      score = 0;
+      level = 1;
+      speed = 135;
+      running = true;
+      paused = false;
+      food = createFood();
+      updateStats();
+      statusText.textContent = "A vadászat elkezdődött!";
+      clearInterval(gameLoop);
+      gameLoop = setInterval(gameStep, speed);
+      drawGame();
+    }
+
+    function togglePause() {
+      if (!running) return;
+      paused = !paused;
+      statusText.textContent = paused ? "Szünet. Nyomd meg újra a folytatáshoz!" : "Folytatás!";
+    }
+
+    function gameStep() {
+      if (paused) return;
+      direction = nextDirection;
+
+      const head = { ...snake[0] };
+      if (direction === "up") head.y--;
+      if (direction === "down") head.y++;
+      if (direction === "left") head.x--;
+      if (direction === "right") head.x++;
+
+      if (hasCollision(head)) {
+        endGame();
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        statusText.textContent = randomEatMessage();
+        food = createFood();
+        updateLevelAndSpeed();
+      } else {
+        snake.pop();
+      }
+
+      updateStats();
+      drawGame();
+    }
+
+    function changeDirection(newDirection) {
+      const opposites = {
+        up: "down",
+        down: "up",
+        left: "right",
+        right: "left"
+      };
+
+      if (opposites[newDirection] !== direction) {
+        nextDirection = newDirection;
+      }
+    }
+
+    function hasCollision(head) {
+      const wallHit = head.x < 0 || head.y < 0 || head.x >= tileCount || head.y >= tileCount;
+      const selfHit = snake.some(part => part.x === head.x && part.y === head.y);
+      return wallHit || selfHit;
+    }
+
+    function createFood() {
+      let newFood;
+      do {
+        newFood = {
+          x: Math.floor(Math.random() * tileCount),
+          y: Math.floor(Math.random() * tileCount)
+        };
+      } while (snake && snake.some(part => part.x === newFood.x && part.y === newFood.y));
+      return newFood;
+    }
+
+    function updateLevelAndSpeed() {
+      const newLevel = Math.floor(score / 5) + 1;
+      if (newLevel !== level) {
+        level = newLevel;
+        speed = Math.max(55, 135 - (level - 1) * 12);
+        clearInterval(gameLoop);
+        gameLoop = setInterval(gameStep, speed);
+        statusText.textContent = `Szintlépés! ${level}. szint`;
+      }
+    }
+
+    function updateStats() {
+      scoreEl.textContent = score;
+      levelEl.textContent = level;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("neonSnakeBestScore", bestScore);
+      }
+      bestScoreEl.textContent = bestScore;
+    }
+
+    function endGame() {
+      clearInterval(gameLoop);
+      running = false;
+      paused = false;
+      statusText.textContent = `Játék vége! Pontszámod: ${score}. Próbáld újra!`;
+      boardWrap.classList.remove("danger");
+      void boardWrap.offsetWidth;
+      boardWrap.classList.add("danger");
+      drawGame(true);
+    }
+
+    function drawGame(gameOver = false) {
+      drawBackground();
+      drawFood();
+      drawSnake();
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 52px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("JÁTÉK VÉGE", canvas.width / 2, canvas.height / 2 - 12);
+        ctx.font = "bold 24px system-ui";
+        ctx.fillStyle = "#9fffea";
+        ctx.fillText("Kattints a Start gombra az újrakezdéshez", canvas.width / 2, canvas.height / 2 + 36);
+      }
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "#050814";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i <= tileCount; i++) {
+        const pos = i * gridSize;
+        ctx.strokeStyle = i % 5 === 0 ? "rgba(0, 255, 204, 0.13)" : "rgba(255, 255, 255, 0.045)";
+        ctx.lineWidth = i % 5 === 0 ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(canvas.width, pos);
+        ctx.stroke();
+      }
+    }
+
+    function drawSnake() {
+      snake.forEach((part, index) => {
+        const x = part.x * gridSize;
+        const y = part.y * gridSize;
+        const isHead = index === 0;
+
+        const gradient = ctx.createLinearGradient(x, y, x + gridSize, y + gridSize);
+        gradient.addColorStop(0, isHead ? "#eaffff" : "#4dffd8");
+        gradient.addColorStop(0.55, isHead ? "#63ffcb" : "#00cfa5");
+        gradient.addColorStop(1, isHead ? "#6f8cff" : "#236bff");
+
+        ctx.shadowColor = isHead ? "#7dfff0" : "#00ffcc";
+        ctx.shadowBlur = isHead ? 22 : 14;
+        ctx.fillStyle = gradient;
+        roundRect(ctx, x + 2, y + 2, gridSize - 4, gridSize - 4, isHead ? 10 : 8);
+        ctx.fill();
+
+        if (isHead) {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#06101b";
+          const eyeSize = 3.4;
+          if (direction === "right" || direction === "left") {
+            ctx.beginPath();
+            ctx.arc(x + gridSize / 2, y + 8, eyeSize, 0, Math.PI * 2);
+            ctx.arc(x + gridSize / 2, y + gridSize - 8, eyeSize, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(x + 8, y + gridSize / 2, eyeSize, 0, Math.PI * 2);
+            ctx.arc(x + gridSize - 8, y + gridSize / 2, eyeSize, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    function drawFood() {
+      const centerX = food.x * gridSize + gridSize / 2;
+      const centerY = food.y * gridSize + gridSize / 2;
+      const pulse = 1 + Math.sin(Date.now() / 130) * 0.12;
+
+      ctx.shadowColor = "#ff4f9a";
+      ctx.shadowBlur = 28;
+      const gradient = ctx.createRadialGradient(centerX, centerY, 2, centerX, centerY, 13 * pulse);
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.35, "#ffd36b");
+      gradient.addColorStop(1, "#ff2f8f");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 9 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawStartScreen() {
+      ctx.fillStyle = "#050814";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 52px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("NEON KÍGYÓ", canvas.width / 2, canvas.height / 2 - 26);
+      ctx.font = "bold 24px system-ui";
+      ctx.fillStyle = "#9fffea";
+      ctx.fillText("Start gomb vagy Space", canvas.width / 2, canvas.height / 2 + 26);
+    }
+
+    function roundRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    function randomEatMessage() {
+      const messages = [
+        "Energia begyűjtve!",
+        "Szép mozdulat!",
+        "A kígyó egyre erősebb!",
+        "Neon falat bekebelezve!",
+        "Tovább, tovább!"
+      ];
+      return messages[Math.floor(Math.random() * messages.length)];
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JátékPortál - Böngészős mini játékok</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      color: #fff;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(0, 255, 204, 0.18), transparent 30%),
+        radial-gradient(circle at 85% 20%, rgba(255, 93, 0, 0.22), transparent 32%),
+        radial-gradient(circle at 50% 100%, rgba(111, 68, 255, 0.24), transparent 35%),
+        linear-gradient(135deg, #060711, #101832 52%, #05050c);
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page {
+      width: min(1180px, 94vw);
+      margin: 0 auto;
+    }
+
+    nav {
+      position: sticky;
+      top: 16px;
+      z-index: 10;
+      margin: 18px auto 0;
+      padding: 12px 16px;
+      border-radius: 999px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(7, 12, 30, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 1000;
+      letter-spacing: 0.8px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4dffd8, #75a7ff, #ff9c3d);
+      box-shadow: 0 0 28px rgba(0, 255, 204, 0.28);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .nav-links a {
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: #c8d5ff;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .nav-links a:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .hero {
+      min-height: 72vh;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      align-items: center;
+      gap: 36px;
+      padding: 68px 0 48px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      margin-bottom: 18px;
+      border-radius: 999px;
+      color: #d8fff8;
+      background: rgba(0, 255, 204, 0.12);
+      border: 1px solid rgba(0, 255, 204, 0.24);
+      box-shadow: 0 0 30px rgba(0, 255, 204, 0.1);
+    }
+
+    h1 {
+      max-width: 760px;
+      font-size: clamp(2.8rem, 7vw, 6.8rem);
+      line-height: 0.92;
+      letter-spacing: -3px;
+      text-transform: uppercase;
+      text-shadow: 0 0 28px rgba(255, 255, 255, 0.24), 0 0 55px rgba(0, 255, 204, 0.2);
+    }
+
+    .hero p {
+      max-width: 660px;
+      margin-top: 22px;
+      color: #bfd0ff;
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 20px;
+      border-radius: 18px;
+      font-weight: 900;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: transform 0.18s, filter 0.18s, background 0.18s;
+    }
+
+    .btn:hover {
+      transform: translateY(-4px);
+      filter: brightness(1.08);
+    }
+
+    .btn-primary {
+      color: #06101b;
+      background: linear-gradient(135deg, #4dffd8, #77a7ff 55%, #ffca5f);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35), 0 0 30px rgba(0, 255, 204, 0.18);
+    }
+
+    .btn-secondary {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-card {
+      position: relative;
+      min-height: 430px;
+      padding: 24px;
+      border-radius: 34px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42), inset 0 0 45px rgba(255, 255, 255, 0.035);
+      overflow: hidden;
+    }
+
+    .floating-tile {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 130px;
+      height: 130px;
+      border-radius: 28px;
+      font-size: 4.2rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.045));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.35), 0 0 28px rgba(255,255,255,0.09);
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .tile-1 { top: 40px; left: 42px; animation-delay: 0s; }
+    .tile-2 { top: 148px; right: 34px; animation-delay: 0.7s; }
+    .tile-3 { bottom: 42px; left: 92px; animation-delay: 1.3s; }
+
+    .orb {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      right: -60px;
+      bottom: -50px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(77,255,216,0.95), rgba(117,167,255,0.32) 48%, transparent 70%);
+      filter: blur(2px);
+      opacity: 0.8;
+    }
+
+    section {
+      padding: 54px 0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    h2 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      letter-spacing: -1px;
+    }
+
+    .section-heading p {
+      color: #b9c8f5;
+      max-width: 520px;
+      line-height: 1.6;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .game-card {
+      position: relative;
+      min-height: 320px;
+      padding: 24px;
+      border-radius: 30px;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(255,255,255,0.13), rgba(255,255,255,0.045));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.32), inset 0 0 32px rgba(255,255,255,0.035);
+      transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+    }
+
+    .game-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: 0 34px 80px rgba(0,0,0,0.42), 0 0 38px rgba(0,255,204,0.13);
+    }
+
+    .game-icon {
+      font-size: 4.4rem;
+      margin-bottom: 16px;
+      filter: drop-shadow(0 16px 26px rgba(0,0,0,0.42));
+    }
+
+    .game-card h3 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .game-card p {
+      color: #c4d1ff;
+      line-height: 1.6;
+      margin-bottom: 22px;
+      max-width: 90%;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .tag {
+      padding: 7px 10px;
+      border-radius: 999px;
+      color: #dcfff8;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.86rem;
+    }
+
+    .coming-soon {
+      opacity: 0.68;
+    }
+
+    .about-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 18px;
+    }
+
+    .feature {
+      padding: 22px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+
+    .feature strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1.2rem;
+    }
+
+    .feature p {
+      color: #bfd0ff;
+      line-height: 1.6;
+    }
+
+    footer {
+      padding: 34px 0 44px;
+      color: #95a7d8;
+      text-align: center;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-18px) rotate(3deg); }
+    }
+
+    @media (max-width: 860px) {
+      nav {
+        border-radius: 24px;
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .nav-links {
+        justify-content: flex-start;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .hero-card {
+        min-height: 330px;
+      }
+
+      .games-grid,
+      .about-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .floating-tile {
+        width: 104px;
+        height: 104px;
+        font-size: 3.2rem;
+      }
+
+      .tile-1 { left: 20px; }
+      .tile-2 { right: 20px; }
+      .tile-3 { left: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav>
+      <a class="logo" href="index.html#top" aria-label="JátékPortál főoldal">
+        <span class="logo-icon">🎮</span>
+        <span>JátékPortál</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="index.html#jatekok">Játékok</a>
+        <a href="games/ko-papir-ollo/index.html">Kő-Papír-Olló</a>
+        <a href="games/neon-kigyo/index.html">Neon Kígyó</a>
+        <a href="index.html#rolunk">A projektről</a>
+        <a href="index.html#kapcsolat">Kapcsolat</a>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <div>
+        <div class="badge">✨ Böngészőben játszható mini játékok</div>
+        <h1>Játssz gyorsan. Tanulj közben.</h1>
+        <p>
+          Egy látványos, egyszerűen bővíthető játékgyűjtemény HTML, CSS és JavaScript alapokon.
+          Ide kerülhetnek a saját készítésű böngészős játékok, amelyeket GitHub Pages-en is meg lehet osztani.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#jatekok">Játékok megnyitása</a>
+          <a class="btn btn-secondary" href="#rolunk">Projekt célja</a>
+        </div>
+      </div>
+
+      <div class="hero-card" aria-hidden="true">
+        <div class="floating-tile tile-1">🪨</div>
+        <div class="floating-tile tile-2">🐍</div>
+        <div class="floating-tile tile-3">✂️</div>
+        <div class="orb"></div>
+      </div>
+    </header>
+
+    <section id="jatekok">
+      <div class="section-heading">
+        <div>
+          <h2>Elérhető játékok</h2>
+        </div>
+        <p>
+          A gombok jelenleg külön mappában lévő játékoldalakra mutatnak. GitHubon például a
+          <strong>games/ko-papir-ollo/</strong> és <strong>games/neon-kigyo/</strong> mappákba kerülhetnek.
+        </p>
+      </div>
+
+      <div class="games-grid">
+        <article class="game-card">
+          <div class="game-icon">🪨 📄 ✂️</div>
+          <h3>Kő–Papír–Olló Aréna</h3>
+          <p>
+            Gyors döntések, látványos aréna, pontszámláló és azonnali visszajelzés.
+            Ideális első mini játék a portálon.
+          </p>
+          <div class="tag-list">
+            <span class="tag">HTML</span>
+            <span class="tag">CSS</span>
+            <span class="tag">JavaScript</span>
+          </div>
+          <a class="btn btn-primary" href="games/ko-papir-ollo/index.html">Játék indítása</a>
+        </article>
+
+        <article class="game-card">
+          <div class="game-icon">🐍 ⚡</div>
+          <h3>Neon Kígyó</h3>
+          <p>
+            Klasszikus kígyós játék modern neon látvánnyal, rekordmentéssel,
+            gyorsuló játékmenettel és mobilos vezérléssel.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Canvas</span>
+            <span class="tag">Pontszám</span>
+            <span class="tag">Mobilbarát</span>
+          </div>
+          <a class="btn btn-primary" href="games/neon-kigyo/index.html">Játék indítása</a>
+        </article>
+
+        <article class="game-card coming-soon">
+          <div class="game-icon">🚀</div>
+          <h3>Következő játék</h3>
+          <p>
+            Ide kerülhet például memóriajáték, aknakereső, reakcióidő-teszt vagy egy egyszerű platformer.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Hamarosan</span>
+            <span class="tag">Új ötlet</span>
+          </div>
+          <a class="btn btn-secondary" href="#kapcsolat">Ötlet küldése</a>
+        </article>
+
+        <article class="game-card coming-soon">
+          <div class="game-icon">🏆</div>
+          <h3>Toplista funkció</h3>
+          <p>
+            Később szerverrel és adatbázissal globális toplista, felhasználói profil és eredménymentés is készülhet.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Laravel</span>
+            <span class="tag">Adatbázis</span>
+            <span class="tag">Fiókok</span>
+          </div>
+          <a class="btn btn-secondary" href="#rolunk">Fejlesztési terv</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="rolunk">
+      <div class="section-heading">
+        <div>
+          <h2>A projekt célja</h2>
+        </div>
+        <p>
+          Ez a portál lehet egyszerre portfólió, oktatási bemutató és később bevételszerzési alap.
+        </p>
+      </div>
+
+      <div class="about-box">
+        <div class="feature">
+          <strong>🎯 Portfólió</strong>
+          <p>Megmutatja, hogy képes vagy működő, látványos webes játékokat készíteni HTML, CSS és JavaScript használatával.</p>
+        </div>
+        <div class="feature">
+          <strong>📚 Oktatás</strong>
+          <p>Diákoknak is bemutatható, hogyan lesz az alap webfejlesztésből azonnal kipróbálható, interaktív projekt.</p>
+        </div>
+        <div class="feature">
+          <strong>💰 Bevétel</strong>
+          <p>Később kerülhet rá reklám, prémium tartalom, letölthető forráskód, oktatóanyag vagy saját kurzusajánló.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="kapcsolat">
+      <div class="section-heading">
+        <div>
+          <h2>Kapcsolat</h2>
+        </div>
+        <p>
+          Ezt a részt később ki lehet egészíteni e-mail címmel, GitHub profillal, bemutatkozással vagy kapcsolatfelvételi űrlappal.
+        </p>
+      </div>
+
+      <a class="btn btn-primary" href="https://github.com/" target="_blank" rel="noopener">GitHub profil megnyitása</a>
+    </section>
+
+    <footer>
+      <p>© 2026 JátékPortál · Saját készítésű böngészős játékok</p>
+    </footer>
+  </div>
+</body>
+</html>

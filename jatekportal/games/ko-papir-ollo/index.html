@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kő Papír Olló - Aréna</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      background:
+        radial-gradient(circle at top left, rgba(255, 140, 0, 0.35), transparent 35%),
+        radial-gradient(circle at top right, rgba(255, 0, 80, 0.28), transparent 35%),
+        linear-gradient(135deg, #080812, #121832 45%, #090911);
+      overflow-x: hidden;
+    }
+
+    .game {
+      width: min(1050px, 94vw);
+      padding: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 32px;
+      background: rgba(10, 14, 32, 0.78);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 0 50px rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(16px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 90deg, transparent, rgba(255, 255, 255, 0.08), transparent, rgba(255, 120, 0, 0.12), transparent);
+      animation: rotateGlow 14s linear infinite;
+      pointer-events: none;
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 6vw, 4.7rem);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      line-height: 1;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.35), 0 0 35px rgba(255, 117, 24, 0.35);
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      color: #b8c4ff;
+      font-size: 1.05rem;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .score-card {
+      padding: 18px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+      border: 1px solid rgba(255,255,255,0.14);
+      text-align: center;
+    }
+
+    .score-card span {
+      display: block;
+      color: #aeb8e9;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .score-card strong {
+      display: block;
+      font-size: 2.2rem;
+      margin-top: 6px;
+    }
+
+    .arena {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    .fighter {
+      min-height: 230px;
+      border-radius: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.12), rgba(255,255,255,0.035));
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 0 35px rgba(255,255,255,0.04);
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    .fighter.winner {
+      transform: scale(1.04);
+      box-shadow: 0 0 45px rgba(73, 255, 168, 0.35), inset 0 0 35px rgba(73, 255, 168, 0.12);
+    }
+
+    .fighter.loser {
+      opacity: 0.72;
+      filter: grayscale(0.4);
+    }
+
+    .label {
+      margin-bottom: 12px;
+      color: #aeb8e9;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+    }
+
+    .icon {
+      font-size: clamp(4.8rem, 11vw, 7.5rem);
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45));
+    }
+
+    .choice-name {
+      margin-top: 12px;
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+
+    .vs {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      font-weight: 1000;
+      color: #111;
+      background: linear-gradient(135deg, #fff, #ffd36b 45%, #ff6f00);
+      box-shadow: 0 0 40px rgba(255, 156, 36, 0.55);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    .result {
+      min-height: 58px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 24px;
+      font-size: clamp(1.25rem, 3vw, 2rem);
+      font-weight: 900;
+      text-align: center;
+      color: #fff2b8;
+      text-shadow: 0 0 18px rgba(255, 214, 95, 0.45);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 24px;
+      padding: 18px 14px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 18px 35px rgba(0,0,0,0.28);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+    }
+
+    button:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 0 24px 45px rgba(0,0,0,0.36), 0 0 30px rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.4);
+    }
+
+    button:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .choice-button .emoji {
+      display: block;
+      font-size: 2.6rem;
+      margin-bottom: 8px;
+    }
+
+    .reset {
+      margin-top: 18px;
+      width: 100%;
+      background: linear-gradient(135deg, rgba(255, 68, 68, 0.7), rgba(255, 136, 0, 0.48));
+    }
+
+    .shake {
+      animation: shake 0.42s ease-in-out;
+    }
+
+    @keyframes rotateGlow {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    @media (max-width: 760px) {
+      .game { padding: 18px; border-radius: 24px; }
+      .scoreboard { grid-template-columns: 1fr; }
+      .arena { grid-template-columns: 1fr; }
+      .vs { margin: 0 auto; }
+      .buttons { grid-template-columns: 1fr; }
+      .fighter { min-height: 180px; }
+    }
+
+
+    .site-nav {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1050px, 94vw);
+      z-index: 50;
+      padding: 12px 16px;
+      border-radius: 999px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: rgba(7, 12, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+    }
+
+    .site-logo,
+    .site-nav a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+    }
+
+    .site-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .site-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .site-links a {
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: #c8d5ff;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .site-links a:hover,
+    .site-links a.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    @media (max-width: 720px) {
+      .site-nav {
+        position: static;
+        transform: none;
+        width: 100%;
+        margin-bottom: 16px;
+        border-radius: 22px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .site-links {
+        justify-content: flex-start;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Fő navigáció">
+    <a class="site-logo" href="../../index.html#top">🎮 JátékPortál</a>
+    <div class="site-links">
+      <a href="../../index.html#jatekok">Játékok</a>
+      <a class="active" href="../ko-papir-ollo/index.html">Kő-Papír-Olló</a>
+      <a href="../neon-kigyo/index.html">Neon Kígyó</a>
+      <a href="../../index.html#rolunk">A projektről</a>
+      <a href="../../index.html#kapcsolat">Kapcsolat</a>
+    </div>
+  </nav>
+
+  <main class="game">
+    <div class="content">
+      <header>
+        <h1>Kő Papír Olló</h1>
+        <p class="subtitle">Válassz fegyvert, és győzd le a gépet az arénában!</p>
+      </header>
+
+      <section class="scoreboard" aria-label="Eredményjelző">
+        <div class="score-card">
+          <span>Játékos</span>
+          <strong id="playerScore">0</strong>
+        </div>
+        <div class="score-card">
+          <span>Döntetlen</span>
+          <strong id="drawScore">0</strong>
+        </div>
+        <div class="score-card">
+          <span>Gép</span>
+          <strong id="computerScore">0</strong>
+        </div>
+      </section>
+
+      <section class="arena">
+        <div class="fighter" id="playerCard">
+          <div class="label">Te</div>
+          <div class="icon" id="playerIcon">❔</div>
+          <div class="choice-name" id="playerChoice">Válassz!</div>
+        </div>
+
+        <div class="vs">VS</div>
+
+        <div class="fighter" id="computerCard">
+          <div class="label">Gép</div>
+          <div class="icon" id="computerIcon">❔</div>
+          <div class="choice-name" id="computerChoice">Vár...</div>
+        </div>
+      </section>
+
+      <div class="result" id="resultText">Elsőként kattints egy választásra!</div>
+
+      <section class="buttons" aria-label="Választási lehetőségek">
+        <button class="choice-button" data-choice="ko"><span class="emoji">🪨</span>Kő</button>
+        <button class="choice-button" data-choice="papir"><span class="emoji">📄</span>Papír</button>
+        <button class="choice-button" data-choice="ollo"><span class="emoji">✂️</span>Olló</button>
+      </section>
+
+      <button class="reset" id="resetButton">Új játék / pontok törlése</button>
+    </div>
+  </main>
+
+  <script>
+    const choices = {
+      ko: { name: "Kő", icon: "🪨", beats: "ollo" },
+      papir: { name: "Papír", icon: "📄", beats: "ko" },
+      ollo: { name: "Olló", icon: "✂️", beats: "papir" }
+    };
+
+    let playerScore = 0;
+    let computerScore = 0;
+    let drawScore = 0;
+
+    const playerScoreEl = document.getElementById("playerScore");
+    const computerScoreEl = document.getElementById("computerScore");
+    const drawScoreEl = document.getElementById("drawScore");
+    const playerIconEl = document.getElementById("playerIcon");
+    const computerIconEl = document.getElementById("computerIcon");
+    const playerChoiceEl = document.getElementById("playerChoice");
+    const computerChoiceEl = document.getElementById("computerChoice");
+    const resultTextEl = document.getElementById("resultText");
+    const playerCard = document.getElementById("playerCard");
+    const computerCard = document.getElementById("computerCard");
+    const resetButton = document.getElementById("resetButton");
+
+    document.querySelectorAll(".choice-button").forEach(button => {
+      button.addEventListener("click", () => playRound(button.dataset.choice));
+    });
+
+    resetButton.addEventListener("click", resetGame);
+
+    function playRound(playerChoice) {
+      const computerChoice = getComputerChoice();
+      const result = getWinner(playerChoice, computerChoice);
+
+      clearBattleStyles();
+      animateCards();
+
+      playerIconEl.textContent = choices[playerChoice].icon;
+      computerIconEl.textContent = choices[computerChoice].icon;
+      playerChoiceEl.textContent = choices[playerChoice].name;
+      computerChoiceEl.textContent = choices[computerChoice].name;
+
+      if (result === "player") {
+        playerScore++;
+        resultTextEl.textContent = `Győztél! A ${choices[playerChoice].name.toLowerCase()} legyőzi a ${choices[computerChoice].name.toLowerCase()} választást.`;
+        playerCard.classList.add("winner");
+        computerCard.classList.add("loser");
+      } else if (result === "computer") {
+        computerScore++;
+        resultTextEl.textContent = `A gép nyert! A ${choices[computerChoice].name.toLowerCase()} legyőzi a ${choices[playerChoice].name.toLowerCase()} választást.`;
+        computerCard.classList.add("winner");
+        playerCard.classList.add("loser");
+      } else {
+        drawScore++;
+        resultTextEl.textContent = `Döntetlen! Mindketten ezt választottátok: ${choices[playerChoice].name}.`;
+      }
+
+      updateScores();
+    }
+
+    function getComputerChoice() {
+      const keys = Object.keys(choices);
+      return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    function getWinner(player, computer) {
+      if (player === computer) return "draw";
+      return choices[player].beats === computer ? "player" : "computer";
+    }
+
+    function updateScores() {
+      playerScoreEl.textContent = playerScore;
+      computerScoreEl.textContent = computerScore;
+      drawScoreEl.textContent = drawScore;
+    }
+
+    function clearBattleStyles() {
+      playerCard.classList.remove("winner", "loser", "shake");
+      computerCard.classList.remove("winner", "loser", "shake");
+    }
+
+    function animateCards() {
+      void playerCard.offsetWidth;
+      playerCard.classList.add("shake");
+      computerCard.classList.add("shake");
+    }
+
+    function resetGame() {
+      playerScore = 0;
+      computerScore = 0;
+      drawScore = 0;
+      updateScores();
+      clearBattleStyles();
+      playerIconEl.textContent = "❔";
+      computerIconEl.textContent = "❔";
+      playerChoiceEl.textContent = "Válassz!";
+      computerChoiceEl.textContent = "Vár...";
+      resultTextEl.textContent = "Új játék indul. Válassz egy lehetőséget!";
+    }
+  </script>
+</body>
+</html>
